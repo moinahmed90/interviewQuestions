@@ -1,0 +1,28 @@
+Core Java & Collections
+
+1. What are Collections in Java?
+2. Is Map part of the Collection interface?
+3. What is the difference between Collection and Stream?
+4. How does HashMap work internally?
+5. How can you achieve thread safety with HashMap?
+6. What is the difference between SynchronizedMap and ConcurrentHashMap?
+7. Can we pass null keys and values in ConcurrentHashMap?
+8. What is bucket-level locking?
+9. What is the difference between Lock and Retry?
+10. What is the importance of the equals() and hashCode() contract?
+11. What happens if you don't override equals() and hashCode() when using custom objects as keys in HashMap?
+
+Spring Boot & REST APIs
+
+1. What is idempotency in REST APIs?
+2. Can you explain idempotency with a real-time example?
+3. If you replace @Controller with @Component, will your API still work?
+
+Microservices & Scenario-Based Questions
+
+1. How do microservices communicate with each other?
+2. How do you handle message loss in Kafka?
+3. How would you design a system if a downstream service fails?
+4. How do you configure the Circuit Breaker pattern?
+5. What is the difference between an API Gateway and a Load Balancer?
+6.What would you do if your database queries were running very slowly?
