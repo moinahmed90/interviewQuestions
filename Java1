@@ -5,12 +5,24 @@
 3. What happens when a Spring Boot application starts internally?
 
 4. Why does @Transactional sometimes fail during self-invocation?
+A. Spring creates proxy.
 
 5. How would you handle database connection pool exhaustion?
+A. Common reson:
+  1.long running queues
+  2.conn leaks
+  3.long txn
+  4.slow DB
+  5. insufficient pool size
+  6. too much concurrency.
 
 6. How do you prevent duplicate payment processing in a REST API?
+A. Idempotency.
 
 7. How would you debug an API that takes 5 seconds to respond?
+A. I would first use distributed tracing to break down the 5-second response time across different layers. 
+   Then I would identify the slowest component, analyze its logs and metrics, fix the bottleneck, and validate the improvement through load testing. 
+   I would avoid optimizing the entire application without identifying the actual bottleneck
 
 8. What happens when multiple microservices need to update related data?
 A. To handle this, we generally use the Saga Pattern.
@@ -18,6 +30,8 @@ A. To handle this, we generally use the Saga Pattern.
 9. How would you handle Kafka consumer lag during peak traffic?
 
 10. What is the difference between optimistic locking and pessimistic locking?
+A.Optimistic locking lets multiple transactions read and edit data freely and checks for conflicts right before saving,
+   while pessimistic locking locks the data upfront so other transactions have to wait until it finishes.
 
 11. How would you prevent one failing microservice from affecting the entire system?
 A:  We can prevent one failing microservice from bringing down the entire application by implementing the Resilience Patterns in a microservices architecture.
@@ -32,11 +46,15 @@ A. We can prevent one failing microservice from bringing down the entire applica
 15 Why does Hibernate fire 100 queries when you asked for one?
 
 13. How would you handle millions of records in a Spring Boot batch process?
+A. I would design a horizontally scalable, distributed microservices architecture using CDN, API Gateway, load balancing, Redis, Kafka, database sharding 
+and Kubernetes auto-scaling. I would also ensure fault tolerance, 
+observability and capacity testing to handle 1 million requests per second without creating a single point of failure.
 
 14. How would you secure communication between multiple microservices?
 A.  To secure this communication, I would implement a combination of Authentication, Authorization, Encryption, and Network Security
 
 15. How would you design a backend system to handle 10× traffic without downtime?
+A. Auto scasling
 
 16. Suppose we have 3 Kafka brokers and Broker 1 suddenly goes down. What happens?
 A. If Broker 1 goes down, Kafka checks whether the partitions hosted on that broker have available replicas on other brokers.
