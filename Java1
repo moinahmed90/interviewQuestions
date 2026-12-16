@@ -58,6 +58,32 @@ A. Auto scasling
 
 16. Suppose we have 3 Kafka brokers and Broker 1 suddenly goes down. What happens?
 A. If Broker 1 goes down, Kafka checks whether the partitions hosted on that broker have available replicas on other brokers.
+
+Q10. What is idempotency? How do you implement it on the producer side and the
+  consumer side, and why?
+ A. Idempotent means processing the same message twice has the same effect as
+  processing it once. Kafka delivers at-least-once by default, so retries create duplicates.
+  Producer: enable.idempotence=true (default since Kafka 3.0), with acks=all . The
+  broker tracks a producer ID and per-partition sequence numbers and drops retried
+  duplicates. For writes across partitions or read-process-write, use transactions
+  ( transactional.id ) for exactly-once.
+  Consumer: make processing idempotent yourself. Carry a unique event ID, store
+  processed IDs (or use a DB unique constraint / upsert), and commit offsets only after
+  processing succeeds.
+  Why: a payment or order processed twice is a real bug. Network retries and consumer
+  rebalances make duplicates normal, not rare.
+
+Q11. Why is Kafka so fast? How does its storage work?
+ A. Each partition is an append-only log on disk, split into segment files with offset and
+  time indexes. Writes are sequential, which disks handle very fast.
+  It leans on the OS page cache instead of its own cache, so recent data is read from
+  memory.
+  Zero-copy ( sendfile ) moves data from page cache to the network socket without
+  copying it through the JVM.
+  Producers batch and compress messages; consumers pull in batches.
+  Partitions spread load across brokers, so throughput scales horizontally.
+  Old segments are deleted or compacted by retention policy, not message by
+message.
   If a suitable in-sync replica (ISR) exists, Kafka can elect it as the new leader.
   Producers and consumers can then continue working with the new leader.
   However, if no eligible replica is available, the affected partition may become unavailable until recovery.
