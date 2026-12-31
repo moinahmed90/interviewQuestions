@@ -1,0 +1,57 @@
+
+Core Architecture & Fundamentals
+
+1. What is Apache Kafka, and how does it differ from traditional message queues (like RabbitMQ)?
+Kafka is a distributed event streaming platform built around an append-only commit log. Unlike traditional queues that delete messages once consumed, Kafka retains messages for a configurable period, allowing multiple independent consumers to read and replay data at their own pace.
+2. What are Topics, Partitions, and Offsets?
+A Topic is a logical category or feed name to which records are published. Topics are split into Partitions—ordered, immutable sequences of records that enable horizontal scaling. An Offset is a unique sequential ID assigned to each record within a partition.
+3. How does Kafka guarantee message ordering?
+Kafka guarantees strict message ordering only within a single partition, not across an entire topic. To preserve order for related events (e.g., all events for one user), assign the same partition key (such as user_id) so they route to the same partition.
+4. What is a Consumer Group, and how does partition assignment work?
+A Consumer Group is a set of consumers working together to read from a topic. Each partition is assigned to only one consumer within a group at any time. Adding more consumers than partitions leaves excess consumers idle.
+5. What is the role of KRaft, and why did it replace ZooKeeper?
+KRaft (Kafka Raft) is Kafka’s built-in consensus protocol that manages cluster metadata directly inside Kafka brokers. It replaced Apache ZooKeeper to simplify deployment, remove external dependencies, and allow clusters to scale to millions of partitions with faster controller failover.
+
+Producers, Consumers & Delivery Semantics
+
+6. What do the producer acks settings (0, 1, all) mean?
+	• acks=0: Fire-and-forget; the producer does not wait for any broker acknowledgment (highest throughput, highest data loss risk).
+	• acks=1: Waits for the partition leader to write the record to its local log before acknowledging.
+	• acks=all (-1): Waits for the leader and all In-Sync Replicas (ISRs) to acknowledge the write (strongest durability).
+7. What are the three message delivery semantics in Kafka?
+	• At-most-once: Offsets are committed before processing; messages may be lost on crash, never duplicated.
+	• At-least-once: Offsets are committed after processing; no data loss, but duplicates can occur on failure.
+	• Exactly-once (EOS): Guarantees each record is processed once end-to-end using idempotent producers and transactional APIs.
+8. How does an Idempotent Producer work?
+When enable.idempotence=true, the broker assigns the producer a Producer ID (PID) and tracks sequence numbers per partition. If a network retry sends a duplicate message, the broker detects the duplicate sequence number and discards it without writing it twice.
+9. What is the difference between Auto Offset Commit and Manual Offset Commit?
+With enable.auto.commit=true, the consumer automatically commits the latest polled offset at a fixed interval (auto.commit.interval.ms), risking data loss or duplicates if a crash happens mid-batch. Manual commits (commitSync() / commitAsync()) let the application commit only after business logic succeeds.
+10. What does auto.offset.reset do?
+It tells a consumer where to start reading when no valid committed offset exists (e.g., a new consumer group) or when the offset is out of range: earliest reads from the beginning of the partition, latest reads only new messages, and none throws an exception.
+
+Reliability, Storage & Internals
+
+11. What are Replication Factor and In-Sync Replicas (ISR)?
+Replication Factor is the total number of copies of a partition across different brokers. ISRs are the subset of replicas that are currently caught up with the partition leader. If a leader fails, a new leader is elected from the ISR list.
+12. What is min.insync.replicas and how does it interact with acks=all?
+min.insync.replicas specifies the minimum number of replicas that must acknowledge a write when a producer uses acks=all. For a replication factor of 3, setting min.insync.replicas=2 allows one broker to go down without halting writes while still preventing data loss.
+13. What triggers a Consumer Group Rebalance, and how do you minimize its impact?
+Rebalances occur when consumers join/leave a group, crash, exceed max.poll.interval.ms, or when topic partitions change. Using CooperativeStickyAssignor performs incremental rebalances, migrating only necessary partitions instead of stopping the entire consumer group ("stop-the-world").
+14. How do Retention Policy and Log Compaction differ?
+Time/Size Retention deletes old log segments once they exceed a configured age (e.g., 7 days) or byte limit. Log Compaction retains at least the last known value for each unique message key indefinitely, making it ideal for changelog topics and state restoration.
+15. Why is Kafka so fast despite writing data to disk?
+Kafka relies on sequential disk I/O (which rivals memory speed), writes directly to the OS Page Cache, and uses the sendfile() zero-copy system call to transfer bytes from page cache to the network socket without copying data into user space.
+
+Operations & Ecosystem
+
+16. What is Consumer Lag, and how do you troubleshoot it?
+Consumer lag is the difference between the latest offset produced to a partition and the last offset committed by a consumer group. Common fixes include scaling out consumers (up to the partition count), optimizing downstream processing bottlenecks, or increasing max.poll.records.
+17. How do you implement a Dead Letter Queue (DLQ) in Kafka?
+Kafka does not include a built-in DLQ broker feature. Applications (or frameworks like Spring Kafka and Kafka Connect) catch deserialization or processing errors and publish the failed record—along with error metadata in headers—to a dedicated <topic-name>.DLT topic for inspection or replay.
+18. What is the difference between Kafka Connect and Kafka Streams?
+Kafka Connect is a configuration-driven framework for moving data in and out of Kafka (databases, S3, Elasticsearch) without writing code. Kafka Streams is a client library for building stateful, real-time stream processing applications (joins, aggregations, windowing) directly in Java/Scala.
+19. Why is a Schema Registry used with Kafka?
+Kafka brokers treat message keys and values as raw byte arrays. A Schema Registry (using Avro, Protobuf, or JSON Schema) enforces data contracts between producers and consumers and manages schema evolution (backward, forward, and full compatibility) without breaking downstream pipelines.
+20. What is max.poll.interval.ms vs. session.timeout.ms?
+session.timeout.ms controls how long the broker waits for a consumer's background heartbeat thread before marking it dead. max.poll.interval.ms sets the maximum time allowed between consecutive poll() calls; if message processing takes longer than this limit, the consumer is kicked out of the group, triggering a rebalance.
+
